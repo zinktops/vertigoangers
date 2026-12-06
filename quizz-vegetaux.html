@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quiz de reconnaissance des végétaux</title>
+<script src="matomo.js" defer></script>
+<link rel="icon" type="image/png" sizes="512x512" href="images/favicon-512.png" />
+<style>
+  :root { font-family: Inter, system-ui, sans-serif; color: #111827; background: #ecfdf5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: linear-gradient(#ecfdf5, #ffffff, #ecfdf5); min-height: 100vh; }
+  .max { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+  .card { background: #fff; border: 1px solid #d1fae5; border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  h1 { color: #064e3b; font-size: 22px; text-align: center; margin: 8px 0 4px; }
+  .sub { color: #047857; font-size: 13px; text-align: center; margin-bottom: 20px; }
+  .champ-label { font-weight: 600; color: #064e3b; font-size: 13px; margin-bottom: 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-main { background: #059669; color: #fff; width: 100%; }
+  .btn-main:hover { background: #047857; }
+  .btn-ghost { background: #fff; border: 1px solid #a7f3d0; color: #047857; }
+  .opt { display: block; width: 100%; text-align: left; margin-bottom: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 16px; font-size: 14px; cursor: pointer; color: #374151; }
+  .opt:hover { border-color: #34d399; background: #f0fdf4; }
+  .opt.bonne { border-color: #22c55e; background: #f0fdf4; color: #166534; font-weight: 600; }
+  .opt.mauvaise { border-color: #f87171; background: #fef2f2; color: #b91c1c; text-decoration: line-through; }
+  .opt.dim { color: #9ca3af; }
+  .photo { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 16px; border: 1px solid #d1fae5; background: #f0fdf4; display: block; }
+  .photo-wrap { position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
+  .loader { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; color: #047857; font-size: 13px; }
+  .spin { width: 30px; height: 30px; border: 4px solid #a7f3d0; border-top-color: #059669; border-radius: 50%; animation: t 1s linear infinite; }
+  @keyframes t { to { transform: rotate(360deg); } }
+  .corr { border-radius: 16px; padding: 16px; margin-top: 16px; border: 1px solid; }
+  .corr.ok { background: #f0fdf4; border-color: #86efac; }
+  .corr.ko { background: #fef2f2; border-color: #fca5a5; }
+  .fiche { font-size: 14px; color: #064e3b; margin-top: 8px; line-height: 1.7; }
+  .bar { height: 8px; background: #d1fae5; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .bar > div { height: 100%; background: #059669; border-radius: 99px; transition: width .3s; }
+  .stats { display: flex; justify-content: space-between; font-size: 12px; color: #065f46; }
+  .check { display: flex; align-items: center; gap: 10px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: #374151; }
+  .mode { display: flex; gap: 8px; margin-bottom: 4px; }
+  .mode .btn { flex: 1; background: #fff; border: 1px solid #e5e7eb; color: #4b5563; }
+  .mode .btn.on { border-color: #10b981; background: #f0fdf4; color: #064e3b; box-shadow: 0 0 0 1px #34d399; }
+  input[type=text] { width: 100%; border: 1px solid #d1d5db; border-radius: 12px; padding: 12px 16px; font-size: 14px; }
+  input[type=text]:focus { outline: 2px solid #10b981; border-color: transparent; }
+  .hint { font-size: 12px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+  .small { font-size: 12px; color: #6b7280; }
+  .site-header { background: rgba(255,255,255,.9); border-bottom: 1px solid #d1fae5; }
+  .site-header-inner { max-width: 1080px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
+  .site-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+  .site-brand img { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; }
+  .site-brand strong { color: #14532d; font-size: 20px; }
+  .site-brand span { display: block; color: #047857; font-size: 11px; }
+  .site-nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .site-nav a { padding: 9px 14px; border: 1px solid #d1fae5; border-radius: 999px; background: #fff; color: #14532d; font-size: 13px; font-weight: 600; text-decoration: none; }
+  .site-nav a:hover { border-color: #34d399; background: #f0fdf4; }
+  @media (max-width: 640px) {
+    .site-header-inner { flex-wrap: wrap; }
+    .site-nav { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="index.html">
+      <img src="images/logo_VERTIGO.png" alt="Logo de Vertigo" />
+      <div><strong>Vertigo</strong><span>Vert, t'y go · Angers</span></div>
+    </a>
+    <nav class="site-nav" aria-label="Navigation principale">
+      <a href="index.html">Carte</a>
+      <a href="qui-nous-sommes.html">Qui nous sommes&nbsp;?</a>
+      <a href="contact.html">Contact</a>
+      <a href="quizz.html" aria-current="page">Quizz</a>
+    </nav>
+  </div>
+</header>
+<main class="max" id="app"></main>
+<script>
+// ============================================================
+// BASE DE DONNÉES
+// th : thèmes ["talus"] = Plantes de talus et de rocailles
+// ns : nom scientifique complet (Genre espèce 'Cultivar')
+// nc : nom commun (vide si aucun nom usuel reconnu)
+// ============================================================
+const PLANTES = [
+  // --- Plantes de talus et de rocailles ---
+  { ns: "Nandina domestica 'Fire Power'", nc: "Bambou sacré", fam: "BERBÉRIDACÉES", th: ["talus"] },
+  { ns: "Nandina domestica 'Obsessed'", nc: "Bambou sacré", fam: "BERBÉRIDACÉES", th: ["talus"] },
+  { ns: "Berberis thunbergii 'Golden Torch'", nc: "Épine-vinette du Japon", fam: "BERBÉRIDACÉES", th: ["talus"] },
+  { ns: "Abelia × grandiflora 'Sparkling Silver'", nc: "Abélia", fam: "CAPRIFOLIACÉES", th: ["talus"] },
+  { ns: "Lonicera pileata", nc: "Chèvrefeuille arbustif", fam: "CAPRIFOLIACÉES", th: ["talus"] },
+  { ns: "Viburnum davidii", nc: "Viorne de David", fam: "CAPRIFOLIACÉES", th: ["talus"] },
+  { ns: "Euonymus fortunei 'Emerald'n Gold'", nc: "Fusain de Fortune", fam: "CELASTRACÉES", th: ["talus"] },
+  { ns: "Euonymus fortunei 'Emerald Gaiety'", nc: "Fusain de Fortune", fam: "CELASTRACÉES", th: ["talus"] },
+  { ns: "Euonymus fortunei 'Sunspot'", nc: "Fusain de Fortune", fam: "CELASTRACÉES", th: ["talus"] },
+  { ns: "Chamaecyparis obtusa 'Nana Gracilis'", nc: "Faux cyprès de Hinoki", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Chamaecyparis pisifera 'Filifera Nana'", nc: "Faux cyprès à branches de sarments", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Chamaecyparis pisifera 'Filifera Aurea'", nc: "Faux cyprès à branches de sarments", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Juniperus squamata 'Blue Carpet'", nc: "Genévrier écailleux", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Juniperus squamata 'Blue Star'", nc: "Genévrier écailleux", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Juniperus × media 'Pfitzerana'", nc: "Genévrier de Pfitzer", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Platycladus orientalis 'Aurea'", nc: "Thuya d'Orient", fam: "CUPRESSACÉES", th: ["talus"] },
+  { ns: "Genista hispanica", nc: "Genêt d'Espagne", fam: "FABACÉES", th: ["talus"] },
+  { ns: "Deutzia gracilis 'Nikko'", nc: "Deutzia gracile", fam: "HYDRANGEACÉES", th: ["talus"] },
+  { ns: "Pinus mugo 'Mughus'", nc: "Pin de montagne", fam: "PINACÉES", th: ["talus"] },
+  { ns: "Pennisetum alopecuroides 'Hameln'", nc: "Herbe aux écouvillons", fam: "POACÉES", th: ["talus"] },
+  { ns: "Ceanothus thyrsiflorus 'Repens'", nc: "Céanothe", fam: "RHAMNACÉES", th: ["talus"] },
+  { ns: "Cotoneaster microphyllus", nc: "Cotonéaster à petites feuilles", fam: "ROSACÉES", th: ["talus"] },
+  { ns: "Cotoneaster dammeri", nc: "Cotonéaster de Dammer", fam: "ROSACÉES", th: ["talus"] },
+  { ns: "Cotoneaster horizontalis", nc: "Cotonéaster rampant", fam: "ROSACÉES", th: ["talus"] },
+  { ns: "Potentilla fruticosa", nc: "Potentille arbustive", fam: "ROSACÉES", th: ["talus"] },
+  { ns: "Spiraea japonica 'Anthony Waterer'", nc: "Spirée du Japon", fam: "ROSACÉES", th: ["talus"] },
+  { ns: "Spiraea japonica 'Goldflame'", nc: "Spirée du Japon", fam: "ROSACÉES", th: ["talus"] },
+  { ns: "Salix integra 'Hakuro Nishiki'", nc: "Saule intégré", fam: "SALICACÉES", th: ["talus"] },
+  { ns: "Caryopteris × clandonensis 'White Surprise'", nc: "Caryoptéris", fam: "VERBENACÉES", th: ["talus"] },
+  { ns: "Caryopteris × clandonensis 'Grand Bleu'", nc: "Caryoptéris", fam: "VERBENACÉES", th: ["talus"] },
+  { ns: "Caryopteris × clandonensis 'Sunny Blue'", nc: "Caryoptéris", fam: "VERBENACÉES", th: ["talus"] },
+  { ns: "Lespedeza thunbergii", nc: "Désespoir des peintres", fam: "FABACÉES", th: ["talus"] },
+  // --- Plantes angevines et de la région ---
+  { ns: "Narcissus pseudonarcissus", nc: "Jonquille des bois", fam: "AMARYLLIDACÉES", th: ["anjou"] },
+  { ns: "Galanthus nivalis", nc: "Perce-neige", fam: "AMARYLLIDACÉES", th: ["anjou"] },
+  { ns: "Anemone nemorosa", nc: "Anémone sylvie", fam: "RENONCULACÉES", th: ["anjou"] },
+  { ns: "Anemone hepatica", nc: "Anémone hépatique", fam: "RENONCULACÉES", th: ["anjou"] },
+  { ns: "Primula elatior", nc: "Primevère élevée", fam: "PRIMULACÉES", th: ["anjou"] },
+  { ns: "Primula veris", nc: "Primevère officinale (coucou)", fam: "PRIMULACÉES", th: ["anjou"] },
+  { ns: "Convallaria majalis", nc: "Muguet", fam: "ASPARAGACÉES", th: ["anjou"] },
+  { ns: "Hyacinthoides non-scripta", nc: "Jacinthe des bois", fam: "ASPARAGACÉES", th: ["anjou"] },
+  { ns: "Lamium galeobdolon", nc: "Lamier jaune", fam: "LAMIACÉES", th: ["anjou"] },
+  { ns: "Arum maculatum", nc: "Arum tacheté", fam: "ARACÉES", th: ["anjou"] },
+  { ns: "Digitalis purpurea", nc: "Digitale pourpre", fam: "PLANTAGINACÉES", th: ["anjou"] },
+  { ns: "Colchicum autumnale", nc: "Colchique d'automne", fam: "COLCHICACÉES", th: ["anjou"] },
+  { ns: "Orchis mascula", nc: "Orchis mâle", fam: "ORCHIDACÉES", th: ["anjou"] },
+  { ns: "Iris pseudacorus", nc: "Iris faux-acore (iris jaune)", fam: "IRIDACÉES", th: ["anjou"] },
+  { ns: "Cornus sanguinea", nc: "Cornouiller sanguin", fam: "CORNACÉES", th: ["anjou"] },
+  { ns: "Crataegus monogyna", nc: "Aubépine à un style", fam: "ROSACÉES", th: ["anjou"] },
+  { ns: "Prunus spinosa", nc: "Prunellier", fam: "ROSACÉES", th: ["anjou"] },
+  { ns: "Ligustrum vulgare", nc: "Troène commun", fam: "OLÉACÉES", th: ["anjou"] },
+  { ns: "Euonymus europaeus", nc: "Fusain d'Europe", fam: "CELASTRACÉES", th: ["anjou"] },
+  { ns: "Hedera helix", nc: "Lierre grimpant", fam: "ARALIACÉES", th: ["anjou"] },
+  { ns: "Clematis vitalba", nc: "Clématite des haies", fam: "RENONCULACÉES", th: ["anjou"] },
+  { ns: "Sambucus ebulus", nc: "Sureau yèble", fam: "VIBURNACÉES", th: ["anjou"] },
+  { ns: "Daphne laureola", nc: "Daphné lauréole", fam: "THYMELÉACÉES", th: ["anjou"] },
+  { ns: "Mercurialis perennis", nc: "Mercuriale vivace", fam: "EUPHORBIACÉES", th: ["anjou"] },
+  // --- Base générale (arbres et plantes sauvages) ---
+  { ns: "Quercus robur", nc: "Chêne pédonculé", fam: "FAGACÉES", th: [] },
+  { ns: "Fagus sylvatica", nc: "Hêtre commun", fam: "FAGACÉES", th: [] },
+  { ns: "Acer pseudoplatanus", nc: "Érable sycomore", fam: "SAPINDACÉES", th: [] },
+  { ns: "Betula pendula", nc: "Bouleau verruqueux", fam: "BÉTULACÉES", th: [] },
+  { ns: "Aesculus hippocastanum", nc: "Marronnier d'Inde", fam: "SAPINDACÉES", th: [] },
+  { ns: "Tilia platyphyllos", nc: "Tilleul à grandes feuilles", fam: "MALVACÉES", th: [] },
+  { ns: "Fraxinus excelsior", nc: "Frêne élevé", fam: "OLÉACÉES", th: [] },
+  { ns: "Pinus sylvestris", nc: "Pin sylvestre", fam: "PINACÉES", th: [] },
+  { ns: "Larix decidua", nc: "Mélèze d'Europe", fam: "PINACÉES", th: [] },
+  { ns: "Taxus baccata", nc: "If commun", fam: "TAXACÉES", th: [] },
+  { ns: "Salix alba", nc: "Saule blanc", fam: "SALICACÉES", th: [] },
+  { ns: "Populus nigra", nc: "Peuplier noir", fam: "SALICACÉES", th: [] },
+  { ns: "Prunus avium", nc: "Merisier (cerisier sauvage)", fam: "ROSACÉES", th: [] },
+  { ns: "Sambucus nigra", nc: "Sureau noir", fam: "VIBURNACÉES", th: [] },
+  { ns: "Corylus avellana", nc: "Noisetier commun", fam: "BÉTULACÉES", th: [] },
+  { ns: "Juglans regia", nc: "Noyer commun", fam: "JUGLANDACÉES", th: [] },
+  { ns: "Ulmus minor", nc: "Orme champêtre", fam: "ULMACÉES", th: [] },
+  { ns: "Platanus × hispanica", nc: "Platane commun", fam: "PLATANACÉES", th: [] },
+  { ns: "Sequoiadendron giganteum", nc: "Séquoia géant", fam: "CUPRESSACÉES", th: [] },
+  { ns: "Lavandula angustifolia", nc: "Lavande vraie", fam: "LAMIACÉES", th: [] },
+  { ns: "Papaver rhoeas", nc: "Coquelicot", fam: "PAPAVERACÉES", th: [] },
+  { ns: "Bellis perennis", nc: "Pâquerette", fam: "ASTÉRACÉES", th: [] },
+  { ns: "Trifolium repens", nc: "Trèfle blanc", fam: "FABACÉES", th: [] },
+  { ns: "Urtica dioica", nc: "Ortie dioïque", fam: "URTICACÉES", th: [] },
+  { ns: "Datura stramonium", nc: "Datura stramoine", fam: "SOLANACÉES", th: [] },
+  { ns: "Heracleum mantegazzianum", nc: "Berce du Caucase", fam: "APIACÉES", th: [] },
+  { ns: "Ranunculus acris", nc: "Renoncule âcre", fam: "RENONCULACÉES", th: [] },
+  { ns: "Symphytum officinale", nc: "Consoude officinale", fam: "BORAGINACÉES", th: [] }
+];
+
+const THEMES = [
+  { id: "tout", label: "Toutes les plantes" },
+  { id: "talus", label: "Plantes de talus et de rocailles" },
+  { id: "anjou", label: "Plantes angevines et de la région" }
+];
+
+const CHAMPS = [
+  { id: "nc", label: "Nom commun" },
+  { id: "ns", label: "Nom scientifique (genre + espèce [+ cultivar])" },
+  { id: "fam", label: "Famille" }
+];
+
+// ---------- Utilitaires ----------
+function normaliser(s) {
+  return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/×/g, "x").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+function leven(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({length: n + 1}, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function correct(rep, attendu) {
+  const a = normaliser(rep), b = normaliser(attendu);
+  if (!a) return false;
+  if (a === b) return true;
+  const seuil = b.length > 12 ? 2 : b.length > 6 ? 1 : 0;
+  return leven(a, b) <= seuil;
+}
+function melanger(t) {
+  const c = t.slice();
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+// Nom d'espèce sans cultivar (pour la recherche d'images) :
+// "Euonymus fortunei 'Sunspot'" -> "Euonymus fortunei"
+function nomEspece(ns) { return ns.split("'")[0].trim(); }
+
+// ---------- Images : Wikipédia + Wikimedia Commons ----------
+const cacheImg = new Map();
+function essayerSrc(src) {
+  return new Promise((ok, ko) => {
+    const im = new Image();
+    im.onload = () => ok(src);
+    im.onerror = ko;
+    im.src = src;
+  });
+}
+// 1) Recherche plein texte sur Wikimedia Commons (fonctionne aussi pour les cultivars)
+// Retourne PLUSIEURS images pour varier les photos
+function commonsRecherche(texte) {
+  const url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search" +
+    "&gsrnamespace=6&gsrlimit=8&gsrsearch=" + encodeURIComponent(texte) +
+    "&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*";
+  return fetch(url).then(r => r.json()).then(d => {
+    const pages = (d && d.query && d.query.pages) || {};
+    const urls = Object.values(pages)
+      .filter(p => p.imageinfo && p.imageinfo[0] && /\.(jpe?g|png)$/i.test(p.title))
+      .map(p => p.imageinfo[0].thumburl || p.imageinfo[0].url);
+    if (!urls.length) throw new Error("aucune");
+    return urls;
+  });
+}
+// 2) Image principale de l'article Wikipédia (API pageimages)
+function wikiPageImages(titre) {
+  const url = "https://fr.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail" +
+    "&pithumbsize=640&format=json&origin=*&redirects=1&titles=" + encodeURIComponent(titre);
+  return fetch(url).then(r => r.json()).then(d => {
+    const pages = (d && d.query && d.query.pages) || {};
+    for (const k of Object.keys(pages)) {
+      const t = pages[k] && pages[k].thumbnail && pages[k].thumbnail.source;
+      if (t) return t;
+    }
+    throw new Error("aucune");
+  });
+}
+// 3) API REST Wikipédia
+function wikiResume(titre) {
+  const url = "https://fr.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(titre);
+  return fetch(url).then(r => r.json()).then(d => {
+    const t = d && d.thumbnail && d.thumbnail.source;
+    if (t) return t;
+    throw new Error("aucune");
+  });
+}
+// 4) Fichier Commons nommé exactement comme l'espèce
+function commonsFilePath(titre) {
+  return "https://commons.wikimedia.org/wiki/Special:FilePath/" +
+    encodeURIComponent(titre + ".jpg") + "?width=640";
+}
+function chargerImg(plante) {
+  if (cacheImg.has(plante.ns)) return Promise.resolve(cacheImg.get(plante.ns));
+  const espece = nomEspece(plante.ns);
+  const p1 = commonsRecherche(plante.ns).catch(() => commonsRecherche(espece));
+  const p2 = wikiPageImages(espece).catch(() => wikiResume(espece));
+  return p1
+    .then(urls => validerListe(urls))
+    .catch(() => p2.then(src => validerListe([src])))
+    .catch(() => validerListe([commonsFilePath(espece)]))
+    .then(liste => { cacheImg.set(plante.ns, liste); return liste; })
+    .catch(() => { cacheImg.set(plante.ns, []); return []; });
+}
+// Vérifie chaque URL (charge réel de l'image) et ne garde que celles qui répondent
+function validerListe(urls) {
+  urls = urls.filter(Boolean);
+  return Promise.all(urls.map(u => essayerSrc(u).then(() => u).catch(() => null)))
+    .then(res => res.filter(Boolean));
+}
+function choisirImg(liste) {
+  return liste.length ? liste[Math.floor(Math.random() * liste.length)] : null;
+}
+
+// ---------- État de l'application ----------
+const app = document.getElementById("app");
+let mode = "qcm";
+let theme = "tout";
+let champs = new Set(["nc", "ns", "fam"]);
+let question = null;
+let score = { ok: 0, total: 0 };
+let serie = 0, record = 0;
+
+function poolPlantes() {
+  return theme === "tout" ? PLANTES : PLANTES.filter(p => p.th.includes(theme));
+}
+
+const valChamp = { nc: p => p.nc, ns: p => p.ns, fam: p => p.fam };
+function libelleChamp(id) { return CHAMPS.find(c => c.id === id).label; }
+
+function genererQuestion() {
+  const pool = poolPlantes();
+  const plante = pool[Math.floor(Math.random() * pool.length)];
+  // Champs disponibles pour cette plante (nom commun absent -> exclu)
+  const ids = [...champs].filter(c => plante[c] && plante[c].trim());
+  const champ = ids[Math.floor(Math.random() * ids.length)];
+  const q = { plante, champ, propositions: null };
+  if (mode === "qcm") {
+    const bonne = plante[champ];
+    const dispo = melanger(pool.filter(p => p[champ] !== bonne).map(p => p[champ]));
+    const uni = [];
+    for (const d of dispo) { if (!uni.includes(d)) uni.push(d); if (uni.length === 3) break; }
+    q.propositions = melanger([bonne, ...uni]);
+  }
+  return q;
+}
+
+// ---------- Rendu : accueil ----------
+function renderAccueil() {
+  const nTalus = PLANTES.filter(p => p.th.includes("talus")).length;
+  app.innerHTML = `
+    <div style="text-align:center;font-size:44px">🍃</div>
+    <h1>Quiz de reconnaissance des végétaux</h1>
+    <p class="sub">Une photo s'affiche : retrouvez le nom commun, le nom scientifique ou la famille.</p>
+    <div class="card">
+      <div class="champ-label">Liste de plantes</div>
+      <div class="mode">
+        ${THEMES.map(t => `<button class="btn ${theme === t.id ? "on" : ""}" data-theme="${t.id}">${t.label}<br><span class="small">${t.id === "tout" ? PLANTES.length + " plantes" : PLANTES.filter(p => p.th.includes(t.id)).length + " plantes"}</span></button>`).join("")}
+      </div>
+      <div class="champ-label" style="margin-top:16px">Mode d'exercice</div>
+      <div class="mode">
+        <button class="btn ${mode === "qcm" ? "on" : ""}" id="mQcm">QCM<br><span class="small">4 propositions</span></button>
+        <button class="btn ${mode === "libre" ? "on" : ""}" id="mLibre">Saisie libre<br><span class="small">correction tolérante</span></button>
+      </div>
+      <div class="champ-label" style="margin-top:16px">Éléments à travailler</div>
+      ${CHAMPS.map(c => `
+        <label class="check"><input type="checkbox" data-champ="${c.id}" ${champs.has(c.id) ? "checked" : ""}/> ${c.label}</label>`).join("")}
+      <button class="btn btn-main" id="go" style="margin-top:12px">Commencer le quiz</button>
+    </div>
+    <p class="small" style="text-align:center;margin-top:16px">Photos chargées en ligne depuis Wikipédia et Wikimedia Commons (libres d'utilisation).</p>`;
+  document.querySelectorAll("button[data-theme]").forEach(b => {
+    b.onclick = () => { theme = b.dataset.theme; renderAccueil(); };
+  });
+  document.getElementById("mQcm").onclick = () => { mode = "qcm"; renderAccueil(); };
+  document.getElementById("mLibre").onclick = () => { mode = "libre"; renderAccueil(); };
+  document.querySelectorAll("input[data-champ]").forEach(cb => {
+    cb.onchange = () => {
+      const next = new Set(champs);
+      if (cb.checked) next.add(cb.dataset.champ);
+      else if (next.size > 1) next.delete(cb.dataset.champ);
+      champs = next;
+      renderAccueil();
+    };
+  });
+  document.getElementById("go").onclick = () => {
+    score = { ok: 0, total: 0 }; serie = 0; record = 0;
+    question = genererQuestion();
+    renderQuestion();
+  };
+}
+
+// ---------- Rendu : question ----------
+function statsHtml() {
+  const pct = score.total ? Math.round(score.ok / score.total * 100) : 0;
+  return `<div class="stats"><span>Score : <b>${score.ok}</b> / ${score.total} (${pct} %)</span><span>Série : <b>${serie}</b> 🔥 (record ${record})</span></div>
+    <div class="bar"><div style="width:${pct}%"></div></div>`;
+}
+
+function renderQuestion() {
+  const bonne = question.plante[question.champ];
+  const libellePlante = question.plante.ns + (question.plante.nc ? " (" + question.plante.nc + ")" : "");
+  app.innerHTML = `
+    ${statsHtml()}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px">
+      <button class="btn btn-ghost" id="retour" style="padding:8px 12px;font-size:12px">← Accueil</button>
+      <span class="champ-label" style="margin:0">${libelleChamp(question.champ)}</span>
+      <span class="small">Image Wikimedia</span>
+    </div>
+    <div class="card">
+      <div class="photo-wrap">
+        <img class="photo" id="photo" alt="Photo du végétal" />
+        <div class="loader" id="loader"><div class="spin"></div><span>Chargement de la photo (Wikipédia / Commons)…</span></div>
+      </div>
+      <button class="btn btn-ghost" id="autrePhoto" style="display:none;width:100%;margin-bottom:12px;font-size:13px">🔄 Voir une autre photo</button>
+      <div id="zoneReponse"></div>
+      <div id="zoneCorr"></div>
+    </div>`;
+  document.getElementById("retour").onclick = renderAccueil;
+  app.title = libellePlante;
+
+  const img = document.getElementById("photo");
+  const loader = document.getElementById("loader");
+  const btnAutre = document.getElementById("autrePhoto");
+  chargerImg(question.plante).then(liste => {
+    if (liste.length) {
+      loader.style.display = "none";
+      img.src = choisirImg(liste);
+      if (liste.length > 1) {
+        btnAutre.style.display = "block";
+        btnAutre.onclick = () => { img.src = choisirImg(liste); };
+      }
+    } else {
+      loader.innerHTML = '<span style="font-size:30px">🌿</span><span>Photo indisponible — vous pourrez l\'ajouter manuellement (champ img dans la base).</span>';
+    }
+  });
+
+  const zone = document.getElementById("zoneReponse");
+  const zoneCorr = document.getElementById("zoneCorr");
+  let soumis = false;
+
+  function valider(choix, rep) {
+    if (soumis) return;
+    soumis = true;
+    const ok = choix !== undefined ? choix === bonne : correct(rep, bonne);
+    score.ok += ok ? 1 : 0;
+    score.total++;
+    serie = ok ? serie + 1 : 0;
+    record = Math.max(record, serie);
+    afficherCorrection(ok, choix, rep);
+    majStats();
+  }
+
+  function afficherCorrection(ok, choix, rep) {
+    document.querySelectorAll(".opt").forEach(b => {
+      b.disabled = true;
+      if (b.textContent === bonne) b.classList.add("bonne");
+      else if (choix !== undefined && b.textContent === choix) b.classList.add("mauvaise");
+      else b.classList.add("dim");
+    });
+    zoneCorr.innerHTML = `
+      <div class="corr ${ok ? "ok" : "ko"}">
+        <b style="color:${ok ? "#166534" : "#b91c1c"}">${ok ? "✅ Correct !" : "❌ Pas tout à fait"}</b>
+        ${ok ? "" : `<p class="small" style="color:#b91c1c">Réponse attendue : <b>${bonne}</b>${rep !== undefined && rep !== "" ? `<br>Vous aviez répondu : « ${rep} »` : ""}</p>`}
+        <div class="fiche">
+          🌱 <b>${question.plante.ns}</b>${question.plante.nc ? "<br>🏷️ Nom commun : " + question.plante.nc : ""}<br>
+          📚 Famille : <b>${question.plante.fam}</b>
+        </div>
+        <button class="btn btn-main" id="suivant" style="margin-top:12px">Question suivante →</button>
+      </div>`;
+    document.getElementById("suivant").onclick = () => { question = genererQuestion(); renderQuestion(); };
+  }
+
+  function majStats() {
+    const top = app.querySelector(".stats"), bar = app.querySelector(".bar > div");
+    const pct = score.total ? Math.round(score.ok / score.total * 100) : 0;
+    top.innerHTML = `<span>Score : <b>${score.ok}</b> / ${score.total} (${pct} %)</span><span>Série : <b>${serie}</b> 🔥 (record ${record})</span>`;
+    bar.style.width = pct + "%";
+  }
+
+  if (mode === "qcm") {
+    zone.innerHTML = question.propositions.map(p => `<button class="opt">${p}</button>`).join("");
+    zone.querySelectorAll(".opt").forEach(b => b.onclick = () => valider(b.textContent));
+  } else {
+    zone.innerHTML = `
+      <form id="f">
+        <input type="text" id="rep" placeholder="Votre réponse…" autocomplete="off"/>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-main" style="width:auto;flex:1" type="submit">Valider</button>
+          <button class="btn btn-ghost" type="button" id="btnIndice">Indice</button>
+        </div>
+        <div id="hint"></div>
+      </form>`;
+    const form = document.getElementById("f");
+    const inp = document.getElementById("rep");
+    setTimeout(() => inp.focus(), 50);
+    document.getElementById("btnIndice").onclick = () => {
+      document.getElementById("hint").innerHTML =
+        `<div class="hint">Indice : la réponse commence par « ${bonne.slice(0, 2)}… » et compte ${bonne.length} caractères.</div>`;
+    };
+    form.onsubmit = e => { e.preventDefault(); valider(undefined, inp.value); };
+  }
+}
+
+renderAccueil();
+</script>
+</body>
+</html>
